@@ -1,0 +1,4 @@
+.env
+demo/env.js
+node_modules/
+.DS_Store

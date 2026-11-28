@@ -1,0 +1,27 @@
+{
+  "name": "flagsmith-web-experiments",
+  "version": "0.1.0",
+  "description": "No-code A/B tests, split-URL tests and personalization for any website, on self-hosted Flagsmith.",
+  "license": "MIT",
+  "private": true,
+  "main": "src/fs-web-experiments.js",
+  "files": [
+    "src"
+  ],
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "setup": "node scripts/setup.mjs",
+    "test": "node --test",
+    "compare": "node compare/run.mjs"
+  },
+  "keywords": [
+    "flagsmith",
+    "ab-testing",
+    "experimentation",
+    "visual-editor",
+    "split-url",
+    "feature-flags"
+  ]
+}

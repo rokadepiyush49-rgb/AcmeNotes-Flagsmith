@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Acme Eats – food in 15 minutes</title>
+  <!-- Demo config written by `npm run setup` (sets window.fsweConfig). -->
+  <script src="/env.js"></script>
+  <!-- The only tag a real site needs. Keep it in <head>, without async/defer. -->
+  <script src="/fswe/fs-web-experiments.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/demo.js" defer></script>
+</head>
+<body>
+<div class="shell">
+  <header class="top">
+    <div class="loc">
+      <div>
+        <a class="loc-title" href="/">Home <span aria-hidden="true">›</span></a>
+        <p class="loc-sub">Near Lakeview Apartments, MG Road, Pune</p>
+      </div>
+      <button class="icon-btn" type="button" aria-label="Menu">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M8 17h12"/></svg>
+      </button>
+    </div>
+
+    <nav class="verticals" aria-label="Services">
+      <a class="vertical active" href="/"><span class="art" aria-hidden="true">🍔</span>Food</a>
+      <a class="vertical" href="#"><span class="art" aria-hidden="true">🧺</span><span class="badge">10 mins</span>Groceries</a>
+      <a class="vertical" href="#"><span class="art" aria-hidden="true">🍽️</span>Dine out</a>
+      <a class="vertical" href="#"><span class="art" aria-hidden="true">🎟️</span>Events</a>
+    </nav>
+
+    <div class="search-row">
+      <label class="search">
+        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <input type="search" placeholder="Search for ‘Biryani’" aria-label="Search dishes and restaurants">
+        <span class="mic" aria-hidden="true"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor"><path d="M12 15a3 3 0 0 0 3-3V6a3 3 0 0 0-6 0v6a3 3 0 0 0 3 3Zm5-3a5 5 0 0 1-10 0H5a7 7 0 0 0 6 6.93V21h2v-2.07A7 7 0 0 0 19 12h-2Z"/></svg></span>
+      </label>
+      <button class="veg" type="button" aria-pressed="false" onclick="this.setAttribute('aria-pressed', this.getAttribute('aria-pressed') !== 'true')">VEG<i class="switch"></i></button>
+    </div>
+
+    <div class="chips" role="tablist" aria-label="Filters">
+      <button class="chip-tab active" role="tab" aria-selected="true">ALL</button>
+      <button class="chip-tab" role="tab">OFFERS</button>
+      <button class="chip-tab" role="tab">⚡ EXPRESS</button>
+      <button class="chip-tab" role="tab">HEALTHY</button>
+      <button class="chip-tab" role="tab">DESSERTS</button>
+    </div>
+
+    <section class="fest" aria-label="Weekend sale">
+      <p class="fest-title">MEGA FEAST</p>
+      <p class="fest-sub">WEEKEND SALE</p>
+    </section>
+
+    <div class="offers" aria-label="Offers">
+      <a class="offer" href="/restaurant.html"><span>Top brands, top deals</span><span class="art" aria-hidden="true">🍕</span></a>
+      <a class="offer" href="/restaurant.html"><span>Get 60% OFF</span><span class="art" aria-hidden="true">🍔</span></a>
+      <a class="offer" href="/restaurant.html"><span>Min. ₹125 OFF</span><span class="art" aria-hidden="true">🪙</span></a>
+      <a class="offer" href="/restaurant.html"><span>Free dessert</span><span class="art" aria-hidden="true">🍨</span></a>
+    </div>
+  </header>
+
+  <main>
+    <section class="promo" aria-label="Express delivery">
+      <div>
+        <p class="promo-kicker"><b>Express ⚡</b> | Food in 15 mins!</p>
+        <h1 id="hero-title">Fresh, hot &amp; crisp delights for you.</h1>
+        <p id="hero-subtitle">Biryani, burgers and bowls from kitchens near you.</p>
+        <a id="hero-cta" class="pill" href="/restaurant.html" data-cta="order">ORDER NOW</a>
+      </div>
+      <span class="promo-art" aria-hidden="true">🍛</span>
+    </section>
+
+    <div id="deal-toggle" class="segmented" role="group" aria-label="Sort restaurants">
+      <button type="button" class="on">MIN ₹100 OFF</button>
+      <button type="button">FAST DELIVERY</button>
+    </div>
+
+    <h2 class="section-title">Restaurants near you</h2>
+    <ul class="restaurants">
+      <li class="rest"><a href="/restaurant.html">
+        <span class="rest-art" aria-hidden="true">🍛</span>
+        <div><b>Biryani House</b><span class="rating">4.4 · 25–30 mins</span><span class="muted">Biryani, Mughlai · MG Road</span><span class="deal">₹125 OFF above ₹249</span></div>
+      </a></li>
+      <li class="rest"><a href="/restaurant.html">
+        <span class="rest-art" aria-hidden="true">🍕</span>
+        <div><b>Slice Society</b><span class="rating">4.2 · 20–25 mins</span><span class="muted">Pizza, Italian · Koregaon Park</span><span class="deal">50% OFF up to ₹100</span></div>
+      </a></li>
+      <li class="rest"><a href="/restaurant.html">
+        <span class="rest-art" aria-hidden="true">🥗</span>
+        <div><b>Green Bowl Co.</b><span class="rating">4.6 · 15–20 mins</span><span class="muted">Salads, Healthy · Baner</span><span class="deal">Free delivery</span></div>
+      </a></li>
+      <li class="rest"><a href="/restaurant.html">
+        <span class="rest-art" aria-hidden="true">🍨</span>
+        <div><b>Scoop Street</b><span class="rating">4.5 · 15 mins</span><span class="muted">Desserts, Ice cream · Aundh</span><span class="deal">Buy 1 get 1 free</span></div>
+      </a></li>
+    </ul>
+  </main>
+
+  <nav class="tabbar" aria-label="Sections">
+    <a class="active" href="/"><span aria-hidden="true">🍲</span>Food</a>
+    <a href="/restaurant.html"><span aria-hidden="true">⚡</span>Express</a>
+    <a href="#"><span aria-hidden="true">🏷️</span>Offers</a>
+    <a href="#"><span aria-hidden="true">💚</span>Healthy</a>
+    <a href="#"><span aria-hidden="true">🔁</span>Reorder</a>
+  </nav>
+</div>
+</body>
+</html>

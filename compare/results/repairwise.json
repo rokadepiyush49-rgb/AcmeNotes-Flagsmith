@@ -1,0 +1,112 @@
+{
+  "app": "repairwise",
+  "title": "RepairWise: does a repair-vs-replace comparison get more people to repair?",
+  "no_code": true,
+  "run": {
+    "run": "mx0rftuf_1ka",
+    "tally": {
+      "control": {
+        "repair": 144,
+        "replace": 57,
+        "bounced": 29,
+        "later": 76
+      },
+      "comparison": {
+        "later": 74,
+        "repair": 184,
+        "bounced": 27,
+        "replace": 9
+      }
+    },
+    "notInExperiment": 0,
+    "sent": 1088,
+    "accepted": 1088,
+    "visitors": 600,
+    "seed": 2026,
+    "experiment_id": 3,
+    "as_of": "2026-11-28T18:45:20.763748Z"
+  },
+  "recorded": {
+    "source": "RepairWise README, simulated run (official JS SDK, 600 visitors + 20-visitor trial)",
+    "exposures": {
+      "control": 257,
+      "comparison": 306
+    },
+    "srm_p_value": 0.039
+  },
+  "fs_web_experiments": {
+    "exposures": {
+      "control": 277,
+      "comparison": 267
+    },
+    "srm_p_value": null
+  },
+  "comparison": [
+    {
+      "metric": "Repair chosen",
+      "role": "primary",
+      "sdk": {
+        "control": "55.3%",
+        "variant": "65.4%",
+        "lift": "+18.3%",
+        "ci": "+2.1% to +34.5%",
+        "chance": "98.6%",
+        "verdict": "higher"
+      },
+      "nocode": {
+        "control": "52.0%",
+        "variant": "68.9%",
+        "lift": "+32.6%",
+        "ci": "+14.1% to +51.0%",
+        "chance": "100.0%",
+        "verdict": "higher"
+      },
+      "same_verdict": true,
+      "lifts_consistent": true
+    },
+    {
+      "metric": "Quote abandoned",
+      "role": "guardrail",
+      "sdk": {
+        "control": "27.6%",
+        "variant": "27.8%",
+        "lift": "+0.5%",
+        "ci": "-26.4% to +27.5%",
+        "chance": "n/a",
+        "verdict": "no clear difference"
+      },
+      "nocode": {
+        "control": "27.4%",
+        "variant": "27.7%",
+        "lift": "+1.0%",
+        "ci": "-26.6% to +28.6%",
+        "chance": "47.1%",
+        "verdict": "no clear difference"
+      },
+      "same_verdict": true,
+      "lifts_consistent": true
+    },
+    {
+      "metric": "Replace chosen",
+      "role": "informational",
+      "sdk": {
+        "control": "17.1%",
+        "variant": "6.9%",
+        "lift": "-59.9%",
+        "ci": "-79.7% to -40.1%",
+        "chance": "n/a",
+        "verdict": "lower"
+      },
+      "nocode": {
+        "control": "20.6%",
+        "variant": "3.4%",
+        "lift": "-83.6%",
+        "ci": "-94.8% to -72.4%",
+        "chance": "0.0%",
+        "verdict": "lower"
+      },
+      "same_verdict": true,
+      "lifts_consistent": false
+    }
+  ]
+}

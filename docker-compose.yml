@@ -1,0 +1,86 @@
+# Flagsmith Web Experiments: self-hosted Flagsmith + a demo website.
+#
+#   docker compose up -d      # start everything
+#   npm run setup             # create the demo project, flags, metrics and experiments
+#   open http://localhost:8080
+#
+# Based on Flagsmith's official docker-compose.yml, with native Experimentation
+# switched on and events stored in Flagsmith's own Postgres ("Flagsmith database"
+# warehouse mode). For production, connect your own ClickHouse/PostgreSQL warehouse.
+
+name: flagsmith-web-experiments
+
+x-flagsmith-env: &flagsmith-env
+  DATABASE_URL: postgresql://postgres:${POSTGRES_PASSWORD:-password}@postgres:5432/flagsmith
+  USE_POSTGRES_FOR_ANALYTICS: 'true'
+  ENVIRONMENT: production
+  DJANGO_ALLOWED_HOSTS: '*' # Change this in production
+  FLAGSMITH_DOMAIN: localhost:${FLAGSMITH_PORT:-8000}
+  DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:-change-me-in-production}
+  WAREHOUSE_CREDENTIALS_SECRET: ${WAREHOUSE_CREDENTIALS_SECRET:-change-me-in-production}
+  TASK_RUN_METHOD: TASK_PROCESSOR
+  # Turns on Flagsmith's native A/B experiments (Bayesian stats, SRM checks, winner rollout).
+  EXPERIMENTATION_ENABLED: 'true'
+
+volumes:
+  pgdata:
+
+services:
+  postgres:
+    image: postgres:15.5-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-password}
+      POSTGRES_DB: flagsmith
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -d flagsmith -U postgres']
+      interval: 2s
+      timeout: 2s
+      retries: 20
+      start_period: 20s
+
+  migrate-db:
+    image: docker.flagsmith.com/flagsmith/flagsmith:${FLAGSMITH_VERSION:-latest}
+    command: [migrate]
+    environment:
+      <<: *flagsmith-env
+    healthcheck:
+      disable: true
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  flagsmith:
+    image: docker.flagsmith.com/flagsmith/flagsmith:${FLAGSMITH_VERSION:-latest}
+    restart: unless-stopped
+    command: [serve]
+    environment:
+      <<: *flagsmith-env
+    ports:
+      - ${FLAGSMITH_PORT:-8000}:8000
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  flagsmith-task-processor:
+    image: docker.flagsmith.com/flagsmith/flagsmith:${FLAGSMITH_VERSION:-latest}
+    restart: unless-stopped
+    command: [run-task-processor]
+    environment:
+      <<: *flagsmith-env
+    depends_on:
+      migrate-db:
+        condition: service_completed_successfully
+
+  # Static web server for the demo site and the script itself (served at /fswe/).
+  demo:
+    image: caddy:2
+    restart: unless-stopped
+    volumes:
+      - ./docker/Caddyfile:/etc/caddy/Caddyfile:ro
+      - ./demo:/srv/demo:ro
+      - ./src:/srv/fswe:ro
+    ports:
+      - ${DEMO_PORT:-8080}:80

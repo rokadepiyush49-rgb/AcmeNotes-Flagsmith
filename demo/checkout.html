@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Checkout – Acme Eats</title>
+  <script src="/env.js"></script>
+  <script src="/fswe/fs-web-experiments.js"></script>
+  <link rel="stylesheet" href="/styles.css">
+  <script src="/demo.js" defer></script>
+</head>
+<body>
+<div class="shell">
+  <div class="bar"><a href="/restaurant.html" aria-label="Back">‹</a><b>Checkout</b></div>
+
+  <section class="panel" aria-label="Your order">
+    <h2>Biryani House</h2>
+    <div id="order-lines"><p class="muted">Your cart is empty. <a href="/restaurant.html"><b>Add something</b></a>.</p></div>
+  </section>
+
+  <section class="panel">
+    <h2>Deliver to</h2>
+    <form class="form" action="/thanks.html" method="get">
+      <label>Address <input name="address" value="Lakeview Apartments, MG Road, Pune" required></label>
+      <button class="pill wide" type="submit">PLACE ORDER</button>
+      <p class="muted" style="margin:0;font-size:13px">Demo only: nothing is ordered or charged.</p>
+    </form>
+  </section>
+
+  <nav class="tabbar" aria-label="Sections">
+    <a href="/"><span aria-hidden="true">🍲</span>Food</a>
+    <a class="active" href="/restaurant.html"><span aria-hidden="true">⚡</span>Express</a>
+    <a href="#"><span aria-hidden="true">🏷️</span>Offers</a>
+    <a href="#"><span aria-hidden="true">💚</span>Healthy</a>
+    <a href="#"><span aria-hidden="true">🔁</span>Reorder</a>
+  </nav>
+</div>
+</body>
+</html>

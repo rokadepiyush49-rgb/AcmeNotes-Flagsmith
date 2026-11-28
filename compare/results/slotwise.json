@@ -1,0 +1,110 @@
+{
+  "app": "slotwise",
+  "title": "Slotwise: can load-based delivery pricing move orders off peak?",
+  "no_code": false,
+  "run": {
+    "run": "mx0rfyo4_0",
+    "tally": {
+      "control": {
+        "peak order": 214,
+        "off-peak order": 112,
+        "no order": 75
+      },
+      "load_priced": {
+        "off-peak order": 187,
+        "peak order": 139,
+        "no order": 93
+      }
+    },
+    "notInExperiment": 0,
+    "sent": 1771,
+    "accepted": 1771,
+    "visitors": 820,
+    "seed": 0,
+    "experiment_id": 4,
+    "as_of": "2026-11-28T18:45:27.422365Z"
+  },
+  "recorded": {
+    "source": "Slotwise results/latest.json (official Node SDK, 820 shoppers)",
+    "exposures": {
+      "control": 412,
+      "load_priced": 408
+    },
+    "srm_p_value": null
+  },
+  "fs_web_experiments": {
+    "exposures": {
+      "control": 401,
+      "load_priced": 419
+    },
+    "srm_p_value": null
+  },
+  "comparison": [
+    {
+      "metric": "Off-peak slot chosen",
+      "role": "primary",
+      "sdk": {
+        "control": "23.3%",
+        "variant": "42.6%",
+        "lift": "+83.0%",
+        "ci": "+44.9% to +121.2%",
+        "chance": "100.0%",
+        "verdict": "higher"
+      },
+      "nocode": {
+        "control": "27.9%",
+        "variant": "44.6%",
+        "lift": "+59.8%",
+        "ci": "+29.4% to +90.2%",
+        "chance": "100.0%",
+        "verdict": "higher"
+      },
+      "same_verdict": true,
+      "lifts_consistent": true
+    },
+    {
+      "metric": "Contribution per shopper (₹, estimate)",
+      "role": "secondary",
+      "sdk": {
+        "control": "₹52.31",
+        "variant": "₹53.55",
+        "lift": "+2.4%",
+        "ci": "-5.7% to +10.4%",
+        "chance": "71.9%",
+        "verdict": "no clear difference"
+      },
+      "nocode": {
+        "control": "₹54.27",
+        "variant": "₹53.95",
+        "lift": "-0.6%",
+        "ci": "-8.3% to +7.1%",
+        "chance": "44.0%",
+        "verdict": "no clear difference"
+      },
+      "same_verdict": true,
+      "lifts_consistent": true
+    },
+    {
+      "metric": "Order placed",
+      "role": "guardrail",
+      "sdk": {
+        "control": "80.8%",
+        "variant": "77.7%",
+        "lift": "-3.9%",
+        "ci": "-10.6% to +2.9%",
+        "chance": "13.0%",
+        "verdict": "no clear difference"
+      },
+      "nocode": {
+        "control": "81.3%",
+        "variant": "77.8%",
+        "lift": "-4.3%",
+        "ci": "-10.9% to +2.4%",
+        "chance": "10.3%",
+        "verdict": "no clear difference"
+      },
+      "same_verdict": true,
+      "lifts_consistent": true
+    }
+  ]
+}

@@ -1,0 +1,15 @@
+:80 {
+	header Cache-Control "no-cache"
+
+	# The script and the visual editor.
+	handle_path /fswe/* {
+		root * /srv/fswe
+		file_server
+	}
+
+	# The demo website.
+	handle {
+		root * /srv/demo
+		file_server
+	}
+}
