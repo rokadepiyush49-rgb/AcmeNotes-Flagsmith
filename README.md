@@ -8,6 +8,9 @@ Experimentation engine decides the winner. No deploys, no SDK code, and no third
 
 Built for the Flagsmith hackathon, **Track 03: Build on Open Source Flagsmith**.
 
+▶ **[Watch the 39-second demo](video/demo.mp4)**: the problem, the live demo, the visual editor and Flagsmith's dashboard picking the winner.
+[![CI](https://github.com/rokadepiyush49-rgb/AcmeNotes-Flagsmith/actions/workflows/ci.yml/badge.svg)](https://github.com/rokadepiyush49-rgb/AcmeNotes-Flagsmith/actions/workflows/ci.yml) (CI starts Flagsmith in Docker and runs the real-Chrome end-to-end test on every push)
+
 ---
 
 ## Why this exists
