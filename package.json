@@ -4,16 +4,20 @@
   "description": "No-code A/B tests, split-URL tests and personalization for any website, on self-hosted Flagsmith.",
   "license": "MIT",
   "private": true,
-  "main": "src/fs-web-experiments.js",
+  "main": "dist/fs-web-experiments.min.js",
   "files": [
-    "src"
+    "src",
+    "dist",
+    "types"
   ],
   "engines": {
     "node": ">=18"
   },
   "scripts": {
     "setup": "node scripts/setup.mjs",
-    "test": "node --test",
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/core.test.js",
+    "test:e2e": "node test/e2e.mjs",
     "compare": "node compare/run.mjs"
   },
   "keywords": [
@@ -23,5 +27,11 @@
     "visual-editor",
     "split-url",
     "feature-flags"
-  ]
+  ],
+  "devDependencies": {
+    "@flagsmith/flagsmith": "^12.6.0",
+    "esbuild": "^0.28.2",
+    "playwright-core": "^1.65.1"
+  },
+  "types": "types/fs-web-experiments.d.ts"
 }

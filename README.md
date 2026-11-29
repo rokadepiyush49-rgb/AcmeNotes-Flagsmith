@@ -77,13 +77,16 @@ care how Flagsmith is hosted.
 ### 2. Add one tag to your site's `<head>`
 
 ```html
-<script src="https://your-site.com/fs-web-experiments.js"
+<script src="https://cdn.jsdelivr.net/gh/rokadepiyush49-rgb/AcmeNotes-Flagsmith@main/dist/fs-web-experiments.min.js"
         data-api="https://flagsmith.your-company.com/api/v1/"
         data-environment-key="YOUR_CLIENT_SIDE_ENVIRONMENT_KEY"></script>
 ```
 
-Host `src/fs-web-experiments.js` and `src/fs-editor.js` side by side (any static host or CDN). Keep the tag in `<head>`
-without `async`/`defer`, so it can hide the page for a moment and avoid a flash of the original content.
+That loads the minified build (6.7 KB gzipped) straight from this repo through jsDelivr; the visual editor is
+loaded from the same place only when someone opens `?fs_edit=1`. For production, pin a release tag instead of
+`@main`, or host `dist/fs-web-experiments.min.js` and `dist/fs-editor.min.js` side by side yourself. Keep the tag in
+`<head>` without `async`/`defer`, so it can hide the page for a moment on a first visit and avoid a flash of the
+original content.
 
 | Attribute | Default | What it does |
 |---|---|---|
@@ -96,6 +99,11 @@ without `async`/`defer`, so it can hide the page for a moment and avoid a flash 
 | `data-identity` | anonymous ID | Your own user ID, if you have one |
 | `data-anti-flicker="false"` | on | Don't hide the page while loading |
 | `data-collect-traits="false"` | on | Don't send UTM, device, language or referrer traits |
+| `data-cache="false"` | on | Don't apply cached flags for returning visitors |
+| `data-cache-max-age` | `604800` | Seconds a cached answer may be used (it's refreshed on every page view anyway) |
+
+The same options can be set in JavaScript before the tag, as `window.fsweConfig = { environmentKey: '…', … }`.
+TypeScript types for `window.fswe` and `window.fsweConfig` are in [`types/`](types/fs-web-experiments.d.ts).
 
 ### 3. Create an experiment in Flagsmith
 
@@ -142,8 +150,9 @@ without `async`/`defer`, so it can hide the page for a moment and avoid a flash 
 - Or an **attribute** on any element: `<button data-fs-goal="signup" data-fs-goal-value="49">`.
 - Or from code: `fswe.track('purchase', { value: 49.5 })`.
 
-The event names must match your Flagsmith metrics. Events are queued in `localStorage` until Flagsmith accepts them,
-so a click that navigates away is not lost.
+The event names must match your Flagsmith metrics. Events are sent as they happen and stay in `localStorage` until
+Flagsmith confirms them. A click that opens another page of your site is sent by that page as it loads, so it's
+never cut off mid-request.
 
 ### Personalization with segments
 
@@ -160,7 +169,9 @@ that turns it on with a variation JSON, and only that segment sees the change.
 | `?fs_identity=qa_1` | Act as a specific identity for this tab, to check each variation; `?fs_identity=` clears it |
 | `?fs_debug=1` | Log what the script does to the console |
 
-`window.fswe` exposes `ready` (a Promise of the visitor's variants), `variants`, `identity`, `track()`, `flush()` and `reset()`.
+`window.fswe` exposes `ready` (a Promise of the visitor's variants), `variants`, `identity`, `timing`, `track()`,
+`flush()` and `reset()`. In a React or Vue component you can read `fswe.variants` and branch in code, while marketers
+keep using the visual editor for everything else.
 
 ---
 
@@ -169,11 +180,12 @@ that turns it on with a variation JSON, and only that segment sees the change.
 ```
 Visitor's browser                                      Your self-hosted Flagsmith
 ───────────────────────────────────────────────        ─────────────────────────────────────
-fs-web-experiments.js (≈10 KB gzipped, no deps)
-  hide page ─┐
+fs-web-experiments.min.js (6.7 KB gzipped, no deps)
+  returning visitor? apply cached flags at once
+  first visit? hide page (≤ 1.5 s) ─┐
              ├─ POST /api/v1/identities/  ──────────►  bucket identity into a variation
              │      (anonymous ID + traits)  ◄──────── flags + variant key + experiment
-  apply variation's changes / redirect
+  apply variation's changes / redirect, cache flags
   show page
   $flag_exposure, goal events ─ POST /api/v1/events ─►  stored in Postgres / your warehouse
                                                        Experimentation: Bayesian results,
@@ -181,25 +193,56 @@ fs-web-experiments.js (≈10 KB gzipped, no deps)
 ```
 
 The script uses the same endpoints and event format as Flagsmith's own SDKs, so results show up on the
-*Experiments* page like any other experiment.
+*Experiments* page like any other experiment. Only Flagsmith's fresh answer records exposures; the cache only
+decides what the page shows first. If the fresh answer disagrees with the cache (say, an experiment ended), the
+script reloads the page once so a visitor never sees two variations mixed.
 
 ---
 
-## Checked against two real Flagsmith experiments
+## Tested end to end, in a real browser
 
-To check that results from this script match results from hand-written SDK code, I rebuilt two Track 01 experiments,
-[RepairWise](compare/apps/repairwise.mjs) and [Slotwise](compare/apps/slotwise.mjs). Their simulated audiences were
-ported unchanged, run through this script's event pipeline (`readFlags`, `buildExposure`, `buildEvent`), and Flagsmith
-computed the results. Run `npm run compare` to reproduce it.
+`npm run test:e2e` drives real Chrome through the demo site against your running Flagsmith. Visitors land, get
+bucketed, click, add to cart and order, and the test records what each browser actually did. It then asks Flagsmith for
+its experiment results and checks they match **exactly**. Nothing in the test is a stored expected value: what each
+variation should show is read from Flagsmith. Latest run, on a freshly reset Flagsmith, with 120 visitors
+([full report](test/E2E-REPORT.md)):
 
-| Experiment, primary metric | Official SDK (recorded) | fs-web-experiments | Same conclusion |
+| Check | Result |
+|---|---|
+| Events the browsers sent vs events Flagsmith stored | 270 / 270, none lost, none duplicated |
+| Exposures and conversions per variant, browsers vs Flagsmith (4 variants × 3 numbers) | all identical |
+| Change a flag value through the API → the live site changes; turn it off → it's gone | ✅ |
+| Visual editor → JSON saved as a flag → the live page changes | ✅ |
+| Minified build behaves like the source | ✅ |
+| 13 checks in total | 13 / 13 pass |
+
+### Speed
+
+| | Page hidden while loading (median) | Variations applied (median, from navigation start) |
+|---|---|---|
+| First visit | 43 ms | 63 ms |
+| Returning visit (flags cached in the browser) | **0 ms** | 38 ms |
+
+Returning visitors get their variation from a local cache straight away, with Flagsmith's fresh answer fetched in the
+background, so they never see a hidden page or a flash of the original. (Local Docker numbers: on a real network the
+first visit waits one round trip to your Flagsmith, the returning visit still waits for nothing.)
+
+## Same results as the official Flagsmith SDK
+
+`npm run compare` runs two real experiment designs from the Track 01 apps [RepairWise](compare/apps/repairwise.mjs)
+and [Slotwise](compare/apps/slotwise.mjs) twice, live, on the same Flagsmith: once with the **official Flagsmith JS
+SDK** (hand-written integration) and once through **this script's event code**, with the same simulated people.
+Flagsmith computes both results; nothing is stored or copied.
+
+| Experiment, primary metric | Official SDK | fs-web-experiments | Agree? |
 |---|---|---|---|
-| RepairWise: repair chosen | +18.3% [+2.1%, +34.5%] | +32.6% [+14.1%, +51.0%] | ✅ variation higher |
-| Slotwise: off-peak slot chosen | +83.0% [+44.9%, +121.2%] | +59.8% [+29.4%, +90.2%] | ✅ variation higher |
+| RepairWise: repair chosen (544 people each) | +23.1% [+6.0%, +40.2%] | +18.4% [+2.3%, +34.5%] | ✅ both "higher", z = −0.39 |
+| Slotwise: off-peak slot chosen (820 each) | +73.6% [+35.3%, +111.9%] | +91.7% [+50.0%, +133.4%] | ✅ both "higher", z = 0.63 |
 
-All 6 metrics (primary, secondary, guardrails) reached the same conclusion. Full tables are in
-[compare/RESULTS.md](compare/RESULTS.md). The runs assign visitors independently, so the exact numbers differ by
-sampling noise.
+All 6 metrics (primary, secondary, guardrails) agree within sampling noise (|z| < 1.96) and reach the same
+conclusion; full tables in [compare/RESULTS.md](compare/RESULTS.md). Each pipeline's people are bucketed
+independently, so the numbers differ a little, and on an earlier run two borderline metrics flipped between "higher"
+and "no clear difference" while still agreeing within noise. The exact proof is the end-to-end test above.
 
 The comparison also shows where the line is. RepairWise's change (show a comparison table) only affects what the page
 shows, so it moves to no-code completely. Slotwise's change sets the price the checkout charges, so that kind of test
@@ -211,33 +254,44 @@ still needs the app to read the variant.
 
 - **Trust:** anyone who can edit `web_*` flags can change your pages (including HTML), so only give flag edit rights in that environment to people you'd let edit the site.
 - **Privacy:** the script stores an anonymous ID in `localStorage` and a cookie. If you need consent first, load the script after consent.
-- **Flicker:** the page is hidden until variations are applied, at most `data-timeout` ms (1.5 s by default).
-- **Events:** delivered at least once from a normal page; events sent while a page is closing are sent once, without retry.
-- **Experimentation is in beta in Flagsmith.** Tested here against self-hosted Flagsmith (image of 23 Nov 2026). Flagsmith Cloud should work with `data-events-url`, but that path is untested.
+- **Flicker:** on a first visit the page is hidden until variations are applied, at most `data-timeout` ms (1.5 s by default). Returning visitors are never hidden.
+- **Events:** sent as they happen and kept until Flagsmith confirms them, so a slow network or a click to another page doesn't lose them. If a request is cut off mid-flight it's retried after 8 s, which can very rarely count an event twice; Flagsmith counts exposures and "occurred" metrics once per visitor anyway, so only Count/Sum/Mean metrics could notice. Events created just as a visitor leaves your site go out on their next visit.
+- **Single-page apps:** client-side navigation (`pushState`) is followed and re-evaluated; changes are re-applied when the framework re-renders. For React/Next components it's cleaner to read `fswe.variants` in code than to edit server-rendered markup.
+- **Content Security Policy:** variations add inline styles and HTML; a strict CSP that blocks inline styles will block `style`/`css` changes.
+- **Experimentation is in beta in Flagsmith.** Tested here against self-hosted Flagsmith (image of 23 Nov 2026) in Chrome. Flagsmith Cloud should work with `data-events-url`, and Firefox/Safari should work, but those are untested.
 - **Free plan limit:** Flagsmith allows one project per organisation on the free subscription, so the comparison runs in its own organisation.
 
 ## Project structure
 
 ```
-src/fs-web-experiments.js   the script: flags → page changes, exposures, goals, traits
+src/fs-web-experiments.js   the script: flags → page changes, exposures, goals, traits, cache
 src/fs-editor.js            the visual editor (loaded only with ?fs_edit=1)
+dist/                       minified builds (npm run build), what the CDN tag loads
+types/                      TypeScript types for window.fswe and window.fsweConfig
 demo/                       Acme Eats demo site (served by Caddy at :8080)
 docker-compose.yml          Flagsmith + Postgres + task processor + demo server
 scripts/setup.mjs           creates the demo org, flags, metrics, experiments and segment
-scripts/lib/admin.mjs       tiny Flagsmith Admin API client (no dependencies)
-compare/                    parity check against RepairWise and Slotwise
+scripts/lib/                Flagsmith Admin API client and the demo's experiment definitions
 test/core.test.js           unit tests (npm test)
+test/e2e.mjs                end-to-end test in Chrome (npm run test:e2e), writes test/E2E-REPORT.md
+compare/                    live official-SDK vs fs-web-experiments comparison (npm run compare)
+.github/workflows/ci.yml    CI: unit tests, build check, Flagsmith in Docker, end-to-end test
 ```
 
 ## Development
 
-```bash
-npm test
-```
+`npm run setup` needs nothing installed. For the rest, run `npm install` once: it adds dev-only tools
+(`playwright-core`, which drives your installed Chrome, `esbuild`, and the official `@flagsmith/flagsmith` SDK for the
+comparison). The script itself has no dependencies.
 
-```bash
-npm run compare
-```
+| Command | What it does |
+|---|---|
+| `npm test` | Unit tests for the script's logic (Node, no browser) |
+| `npm run build` | Minify `src/` into `dist/` |
+| `npm run test:e2e` | Real Chrome against your running Flagsmith and demo site; checks Flagsmith's numbers against what the browsers did |
+| `npm run compare` | Runs the official Flagsmith SDK and this script side by side on two real experiment designs |
+
+The end-to-end test and the comparison use their own Flagsmith environments, so they never touch the demo's.
 
 ## License
 

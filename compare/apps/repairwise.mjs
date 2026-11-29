@@ -92,6 +92,8 @@ export default {
   title: 'RepairWise: does a repair-vs-replace comparison get more people to repair?',
   environment: 'RepairWise simulation',
   flag: 'web_repair_quote',
+  // The hand-coded version, as RepairWise built it: a plain multivariate flag read with the SDK.
+  sdk: { flag: 'sdk_repair_quote', control: 'price_only', variation: { key: 'comparison', value: 'comparison' } },
   visitors: 600,
   seed: 2026,
   noCode: true,
@@ -108,7 +110,7 @@ export default {
     },
   ],
   experiment: {
-    name: 'Repair quote: comparison vs price only (no-code)',
+    name: 'Repair quote: comparison vs price only',
     hypothesis:
       'Showing a repair-vs-replace comparison instead of the repair price alone increases the share of people who choose to repair, without increasing abandonment.',
   },
@@ -118,7 +120,7 @@ export default {
     { role: 'informational', name: 'Replace chosen', event: 'replace_chosen', aggregation: 'occurrence', direction: 'informational', expected: 'decrease' },
   ],
 
-  /** One simulated visitor, given the variant Flagsmith assigned. */
+  /** One simulated person (same index + seed = same person in both pipelines), given their variant. */
   visit({ index, seed, variant }) {
     const random = prng(Math.imul(seed ^ 0x9e3779b9, index + 1));
     const person = drawPerson(random);

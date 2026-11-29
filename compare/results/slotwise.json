@@ -3,108 +3,198 @@
   "title": "Slotwise: can load-based delivery pricing move orders off peak?",
   "no_code": false,
   "run": {
-    "run": "mx0rfyo4_0",
-    "tally": {
-      "control": {
-        "peak order": 214,
-        "off-peak order": 112,
-        "no order": 75
-      },
-      "load_priced": {
-        "off-peak order": 187,
-        "peak order": 139,
-        "no order": 93
-      }
-    },
-    "notInExperiment": 0,
-    "sent": 1771,
-    "accepted": 1771,
     "visitors": 820,
     "seed": 0,
-    "experiment_id": 4,
-    "as_of": "2026-11-28T18:45:27.422365Z"
-  },
-  "recorded": {
-    "source": "Slotwise results/latest.json (official Node SDK, 820 shoppers)",
-    "exposures": {
-      "control": 412,
-      "load_priced": 408
+    "run": "mx19n0oc_0",
+    "sdk": {
+      "notInExperiment": 0,
+      "exposures": 820,
+      "conversions": 891
     },
-    "srm_p_value": null
+    "fs_web_experiments": {
+      "sent": 1720,
+      "accepted": 1720,
+      "notInExperiment": 0
+    }
+  },
+  "official_sdk": {
+    "experiment_id": 12,
+    "as_of": "2026-11-29T03:14:54.809122Z",
+    "exposures": {
+      "control": 398,
+      "load_priced": 422
+    },
+    "srm_p_value": null,
+    "metrics": {
+      "Off-peak slot chosen": {
+        "control": [
+          88,
+          398
+        ],
+        "variant": [
+          162,
+          422
+        ],
+        "lift": 0.736212839293408,
+        "ci_low": 0.3529417110021272,
+        "ci_high": 1.1194839675846888,
+        "chance_to_win": 0.9999166687914818
+      },
+      "Contribution per shopper (₹, estimate)": {
+        "control": [
+          20628,
+          398
+        ],
+        "variant": [
+          22102,
+          422
+        ],
+        "lift": 0.010520371243430169,
+        "ci_low": -0.0707869405770961,
+        "ci_high": 0.09182768306395643,
+        "chance_to_win": 0.600097770404749
+      },
+      "Order placed": {
+        "control": [
+          318,
+          398
+        ],
+        "variant": [
+          323,
+          422
+        ],
+        "lift": -0.04204298190706138,
+        "ci_low": -0.11132767933540873,
+        "ci_high": 0.027241715521285972,
+        "chance_to_win": 0.11715389206999005
+      }
+    }
   },
   "fs_web_experiments": {
+    "experiment_id": 11,
+    "as_of": "2026-11-29T03:14:54.772033Z",
     "exposures": {
-      "control": 401,
-      "load_priced": 419
+      "control": 399,
+      "load_priced": 421
     },
-    "srm_p_value": null
+    "srm_p_value": null,
+    "metrics": {
+      "Off-peak slot chosen": {
+        "control": [
+          87,
+          399
+        ],
+        "variant": [
+          176,
+          421
+        ],
+        "lift": 0.9172741420263741,
+        "ci_low": 0.5000925507465042,
+        "ci_high": 1.3344557333062441,
+        "chance_to_win": 0.9999918170425461
+      },
+      "Contribution per shopper (₹, estimate)": {
+        "control": [
+          20378,
+          399
+        ],
+        "variant": [
+          22058,
+          421
+        ],
+        "lift": 0.02587719185773668,
+        "ci_low": -0.057835380546845575,
+        "ci_high": 0.10958976426231894,
+        "chance_to_win": 0.7276971893712301
+      },
+      "Order placed": {
+        "control": [
+          317,
+          399
+        ],
+        "variant": [
+          320,
+          421
+        ],
+        "lift": -0.04328735098196427,
+        "ci_low": -0.11348371404808386,
+        "ci_high": 0.026909012084155325,
+        "chance_to_win": 0.11340191424075607
+      }
+    }
   },
   "comparison": [
     {
       "metric": "Off-peak slot chosen",
       "role": "primary",
       "sdk": {
-        "control": "23.3%",
-        "variant": "42.6%",
-        "lift": "+83.0%",
-        "ci": "+44.9% to +121.2%",
+        "control": "22.1%",
+        "variant": "38.4%",
+        "lift": "+73.6%",
+        "ci": "+35.3% to +111.9%",
         "chance": "100.0%",
         "verdict": "higher"
       },
-      "nocode": {
-        "control": "27.9%",
-        "variant": "44.6%",
-        "lift": "+59.8%",
-        "ci": "+29.4% to +90.2%",
+      "web": {
+        "control": "21.8%",
+        "variant": "41.8%",
+        "lift": "+91.7%",
+        "ci": "+50.0% to +133.4%",
         "chance": "100.0%",
         "verdict": "higher"
       },
       "same_verdict": true,
-      "lifts_consistent": true
+      "lifts_consistent": true,
+      "z": 0.63,
+      "within_noise": true
     },
     {
       "metric": "Contribution per shopper (₹, estimate)",
       "role": "secondary",
       "sdk": {
-        "control": "₹52.31",
-        "variant": "₹53.55",
-        "lift": "+2.4%",
-        "ci": "-5.7% to +10.4%",
-        "chance": "71.9%",
+        "control": "₹51.83",
+        "variant": "₹52.37",
+        "lift": "+1.1%",
+        "ci": "-7.1% to +9.2%",
+        "chance": "60.0%",
         "verdict": "no clear difference"
       },
-      "nocode": {
-        "control": "₹54.27",
-        "variant": "₹53.95",
-        "lift": "-0.6%",
-        "ci": "-8.3% to +7.1%",
-        "chance": "44.0%",
+      "web": {
+        "control": "₹51.07",
+        "variant": "₹52.39",
+        "lift": "+2.6%",
+        "ci": "-5.8% to +11.0%",
+        "chance": "72.8%",
         "verdict": "no clear difference"
       },
       "same_verdict": true,
-      "lifts_consistent": true
+      "lifts_consistent": true,
+      "z": 0.26,
+      "within_noise": true
     },
     {
       "metric": "Order placed",
       "role": "guardrail",
       "sdk": {
-        "control": "80.8%",
-        "variant": "77.7%",
-        "lift": "-3.9%",
-        "ci": "-10.6% to +2.9%",
-        "chance": "13.0%",
+        "control": "79.9%",
+        "variant": "76.5%",
+        "lift": "-4.2%",
+        "ci": "-11.1% to +2.7%",
+        "chance": "11.7%",
         "verdict": "no clear difference"
       },
-      "nocode": {
-        "control": "81.3%",
-        "variant": "77.8%",
+      "web": {
+        "control": "79.4%",
+        "variant": "76.0%",
         "lift": "-4.3%",
-        "ci": "-10.9% to +2.4%",
-        "chance": "10.3%",
+        "ci": "-11.3% to +2.7%",
+        "chance": "11.3%",
         "verdict": "no clear difference"
       },
       "same_verdict": true,
-      "lifts_consistent": true
+      "lifts_consistent": true,
+      "z": -0.02,
+      "within_noise": true
     }
   ]
 }

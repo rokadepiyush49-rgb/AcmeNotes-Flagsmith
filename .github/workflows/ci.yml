@@ -1,0 +1,48 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Unit tests
+        run: npm test
+
+      - name: Build and check dist/ is up to date
+        run: |
+          npm run build
+          git diff --exit-code -- dist || (echo "dist/ is out of date: run npm run build and commit it" && exit 1)
+
+      - name: Start self-hosted Flagsmith and the demo site
+        run: docker compose up -d
+
+      - name: Create the demo project, flags and experiments
+        run: npm run setup
+
+      - name: End-to-end test in Chrome
+        run: npm run test:e2e -- --visitors 40
+
+      - name: Upload the end-to-end report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: test/E2E-REPORT.md
+
+      - name: Flagsmith logs on failure
+        if: failure()
+        run: docker compose logs flagsmith --tail 200

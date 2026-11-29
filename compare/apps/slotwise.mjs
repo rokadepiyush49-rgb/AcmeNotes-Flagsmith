@@ -101,13 +101,15 @@ export default {
   title: 'Slotwise: can load-based delivery pricing move orders off peak?',
   environment: 'Slotwise simulation',
   flag: 'web_slot_pricing',
+  // The hand-coded version, as Slotwise built it: a plain multivariate flag read with the SDK.
+  sdk: { flag: 'sdk_slot_pricing', control: 'flat', variation: { key: 'load_priced', value: 'load_priced' } },
   visitors: 820,
   seed: 0,
   noCode: false,
   control: { pages: ['/'], trigger: '.slots', changes: [] },
   variations: [{ key: 'load_priced', value: { pages: ['/'], trigger: '.slots', changes: slotChanges } }],
   experiment: {
-    name: 'Load-priced delivery slots (fs-web-experiments)',
+    name: 'Load-priced delivery slots',
     hypothesis:
       'Pricing delivery by rider load (₹15 off-peak, ₹40 peak, riders free shown) instead of a flat ₹30 gets more shoppers to book off-peak, without fewer orders.',
   },
@@ -117,9 +119,10 @@ export default {
     { role: 'guardrail', name: 'Order placed', event: 'order_placed', aggregation: 'occurrence', direction: 'up', expected: 'not_decrease' },
   ],
 
-  visit({ identifier, variant }) {
+  /** One simulated shopper (same person id = same shopper in both pipelines), given their variant. */
+  visit({ person, variant }) {
     const v = variant === TREATMENT ? TREATMENT : CONTROL;
-    const rng = rngFor(identifier);
+    const rng = rngFor(person);
     const shopper = makeShopper(rng);
     const slot = chooseSlot(shopper, v, rng);
     const ordered = placesOrder(v, slot, rng);

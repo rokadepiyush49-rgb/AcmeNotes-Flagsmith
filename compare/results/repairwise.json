@@ -3,110 +3,198 @@
   "title": "RepairWise: does a repair-vs-replace comparison get more people to repair?",
   "no_code": true,
   "run": {
-    "run": "mx0rftuf_1ka",
-    "tally": {
-      "control": {
-        "repair": 144,
-        "replace": 57,
-        "bounced": 29,
-        "later": 76
-      },
-      "comparison": {
-        "later": 74,
-        "repair": 184,
-        "bounced": 27,
-        "replace": 9
-      }
-    },
-    "notInExperiment": 0,
-    "sent": 1088,
-    "accepted": 1088,
     "visitors": 600,
     "seed": 2026,
-    "experiment_id": 3,
-    "as_of": "2026-11-28T18:45:20.763748Z"
-  },
-  "recorded": {
-    "source": "RepairWise README, simulated run (official JS SDK, 600 visitors + 20-visitor trial)",
-    "exposures": {
-      "control": 257,
-      "comparison": 306
+    "run": "mx19mpxr_1ka",
+    "sdk": {
+      "notInExperiment": 0,
+      "exposures": 544,
+      "conversions": 544
     },
-    "srm_p_value": 0.039
+    "fs_web_experiments": {
+      "sent": 1088,
+      "accepted": 1088,
+      "notInExperiment": 0
+    }
+  },
+  "official_sdk": {
+    "experiment_id": 10,
+    "as_of": "2026-11-29T03:14:42.481833Z",
+    "exposures": {
+      "control": 258,
+      "comparison": 286
+    },
+    "srm_p_value": null,
+    "metrics": {
+      "Repair chosen": {
+        "control": [
+          140,
+          258
+        ],
+        "variant": [
+          191,
+          286
+        ],
+        "lift": 0.23071928071928077,
+        "ci_low": 0.05973093674492155,
+        "ci_high": 0.40170762469363996,
+        "chance_to_win": 0.9959110264460821
+      },
+      "Quote abandoned": {
+        "control": [
+          70,
+          258
+        ],
+        "variant": [
+          79,
+          286
+        ],
+        "lift": 0.018081918081918048,
+        "ci_low": -0.261588875151699,
+        "ci_high": 0.2977527113155351,
+        "chance_to_win": 0.4495809720773588
+      },
+      "Replace chosen": {
+        "control": [
+          48,
+          258
+        ],
+        "variant": [
+          16,
+          286
+        ],
+        "lift": -0.6993006993006994,
+        "ci_low": -0.8620257817286627,
+        "ci_high": -0.536575616872736,
+        "chance_to_win": 0
+      }
+    }
   },
   "fs_web_experiments": {
+    "experiment_id": 9,
+    "as_of": "2026-11-29T03:14:42.449265Z",
     "exposures": {
-      "control": 277,
-      "comparison": 267
+      "control": 272,
+      "comparison": 272
     },
-    "srm_p_value": null
+    "srm_p_value": null,
+    "metrics": {
+      "Repair chosen": {
+        "control": [
+          152,
+          272
+        ],
+        "variant": [
+          180,
+          272
+        ],
+        "lift": 0.1842105263157894,
+        "ci_low": 0.023419540090301616,
+        "ci_high": 0.3450015125412772,
+        "chance_to_win": 0.987629947314148
+      },
+      "Quote abandoned": {
+        "control": [
+          75,
+          272
+        ],
+        "variant": [
+          78,
+          272
+        ],
+        "lift": 0.039999999999999855,
+        "ci_low": -0.2400081125317835,
+        "ci_high": 0.32000811253178324,
+        "chance_to_win": 0.3897438380041125
+      },
+      "Replace chosen": {
+        "control": [
+          45,
+          272
+        ],
+        "variant": [
+          14,
+          272
+        ],
+        "lift": -0.6888888888888889,
+        "ci_low": -0.8683471328260566,
+        "ci_high": -0.5094306449517212,
+        "chance_to_win": 2.65898414397725e-14
+      }
+    }
   },
   "comparison": [
     {
       "metric": "Repair chosen",
       "role": "primary",
       "sdk": {
-        "control": "55.3%",
-        "variant": "65.4%",
-        "lift": "+18.3%",
-        "ci": "+2.1% to +34.5%",
-        "chance": "98.6%",
+        "control": "54.3%",
+        "variant": "66.8%",
+        "lift": "+23.1%",
+        "ci": "+6.0% to +40.2%",
+        "chance": "99.6%",
         "verdict": "higher"
       },
-      "nocode": {
-        "control": "52.0%",
-        "variant": "68.9%",
-        "lift": "+32.6%",
-        "ci": "+14.1% to +51.0%",
-        "chance": "100.0%",
+      "web": {
+        "control": "55.9%",
+        "variant": "66.2%",
+        "lift": "+18.4%",
+        "ci": "+2.3% to +34.5%",
+        "chance": "98.8%",
         "verdict": "higher"
       },
       "same_verdict": true,
-      "lifts_consistent": true
+      "lifts_consistent": true,
+      "z": -0.39,
+      "within_noise": true
     },
     {
       "metric": "Quote abandoned",
       "role": "guardrail",
       "sdk": {
-        "control": "27.6%",
-        "variant": "27.8%",
-        "lift": "+0.5%",
-        "ci": "-26.4% to +27.5%",
-        "chance": "n/a",
+        "control": "27.1%",
+        "variant": "27.6%",
+        "lift": "+1.8%",
+        "ci": "-26.2% to +29.8%",
+        "chance": "45.0%",
         "verdict": "no clear difference"
       },
-      "nocode": {
-        "control": "27.4%",
-        "variant": "27.7%",
-        "lift": "+1.0%",
-        "ci": "-26.6% to +28.6%",
-        "chance": "47.1%",
+      "web": {
+        "control": "27.6%",
+        "variant": "28.7%",
+        "lift": "+4.0%",
+        "ci": "-24.0% to +32.0%",
+        "chance": "39.0%",
         "verdict": "no clear difference"
       },
       "same_verdict": true,
-      "lifts_consistent": true
+      "lifts_consistent": true,
+      "z": 0.11,
+      "within_noise": true
     },
     {
       "metric": "Replace chosen",
       "role": "informational",
       "sdk": {
-        "control": "17.1%",
-        "variant": "6.9%",
-        "lift": "-59.9%",
-        "ci": "-79.7% to -40.1%",
-        "chance": "n/a",
+        "control": "18.6%",
+        "variant": "5.6%",
+        "lift": "-69.9%",
+        "ci": "-86.2% to -53.7%",
+        "chance": "0.0%",
         "verdict": "lower"
       },
-      "nocode": {
-        "control": "20.6%",
-        "variant": "3.4%",
-        "lift": "-83.6%",
-        "ci": "-94.8% to -72.4%",
+      "web": {
+        "control": "16.5%",
+        "variant": "5.1%",
+        "lift": "-68.9%",
+        "ci": "-86.8% to -50.9%",
         "chance": "0.0%",
         "verdict": "lower"
       },
       "same_verdict": true,
-      "lifts_consistent": false
+      "lifts_consistent": true,
+      "z": 0.08,
+      "within_noise": true
     }
   ]
 }

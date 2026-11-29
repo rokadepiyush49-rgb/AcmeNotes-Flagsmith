@@ -31,12 +31,14 @@
     outbox: 'fswe_outbox',
     edit: 'fswe_edit',
     qaIdentity: 'fswe_qa_identity',
+    cache: 'fswe_flags',
+    reloaded: 'fswe_reloaded',
   };
   const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
   const MAX_EVENT_AGE_MS = 9 * 24 * 60 * 60 * 1000; // Flagsmith rejects events older than 10 days.
   const MAX_OUTBOX = 500;
   const BATCH_SIZE = 50;
-  const LEASE_MS = 15000; // a send in progress owns its events for this long
+  const LEASE_MS = 8000; // a send in progress owns its events for this long
   const INSERT_POSITIONS = ['beforebegin', 'afterbegin', 'beforeend', 'afterend'];
 
   // ---------------------------------------------------------------------------
@@ -234,6 +236,27 @@
     return h.slice(0, 8) + '-' + h.slice(8, 12) + '-' + h.slice(12, 16) + '-' + h.slice(16, 20) + '-' + h.slice(20);
   }
 
+  /** Keep only what the script needs from a flags response, so the cache stays small. */
+  function compactFlags(flags, cfg) {
+    return (flags || [])
+      .filter((f) => f && f.feature && typeof f.feature.name === 'string' && f.feature.name.startsWith(cfg.prefix))
+      .map((f) => ({
+        feature: { name: f.feature.name },
+        enabled: !!f.enabled,
+        feature_state_value: f.feature_state_value,
+        variant: f.variant == null ? null : f.variant,
+        metadata: f.metadata || null,
+      }));
+  }
+
+  /** The cached flags for this environment and identity, if still fresh enough. */
+  function readCache(raw, key, nowMs, maxAgeMs) {
+    const cache = parseJson(raw);
+    if (!cache || cache.key !== key || !Array.isArray(cache.flags) || typeof cache.at !== 'number') return null;
+    if (nowMs - cache.at > maxAgeMs || cache.at > nowMs + 60000) return null;
+    return cache;
+  }
+
   /** The wire format Flagsmith's SDKs use for POST /api/v1/events. */
   function buildEvent(name, identifier, opts, now) {
     const o = opts || {};
@@ -267,7 +290,9 @@
     const pick = (key) => (data[key] !== undefined ? data[key] : g[key]);
     const api = normalizeApi(pick('api'));
     const timeout = parseInt(pick('timeout'), 10);
+    const cacheMaxAge = parseInt(pick('cacheMaxAge'), 10); // seconds
     const base = script && script.src ? script.src.replace(/[^/]*([?#].*)?$/, '') : '';
+    const editorFile = script && /\.min\.js([?#].*)?$/.test(script.src || '') ? 'fs-editor.min.js' : 'fs-editor.js';
     return {
       api,
       environmentKey: String(pick('environmentKey') || ''),
@@ -277,10 +302,12 @@
       timeout: Number.isFinite(timeout) && timeout >= 0 ? timeout : 1500,
       antiFlicker: String(pick('antiFlicker')) !== 'false',
       collectTraits: String(pick('collectTraits')) !== 'false',
+      cache: String(pick('cache')) !== 'false',
+      cacheMaxAge: (Number.isFinite(cacheMaxAge) && cacheMaxAge > 0 ? cacheMaxAge : 7 * 24 * 3600) * 1000,
       identity: pick('identity') ? String(pick('identity')) : null,
       traits: g.traits && typeof g.traits === 'object' ? g.traits : {},
       debug: String(pick('debug')) === 'true',
-      editorSrc: String(pick('editorSrc') || (base ? base + 'fs-editor.js' : '')),
+      editorSrc: String(pick('editorSrc') || (base ? base + editorFile : '')),
     };
   }
 
@@ -462,11 +489,16 @@
     const write = (list) => local.set(KEYS.outbox, JSON.stringify(list.slice(-MAX_OUTBOX)));
     const idOf = (e) => e && e.metadata && e.metadata.event_id;
 
+    let timerAt = 0;
     function schedule(ms) {
-      if (timer || disabled) return;
+      if (disabled) return;
+      const at = Date.now() + ms;
+      if (timer && timerAt <= at) return;
+      if (timer) clearTimeout(timer);
+      timerAt = at;
       timer = setTimeout(() => {
         timer = null;
-        flush(false);
+        flush();
       }, ms);
     }
 
@@ -474,42 +506,38 @@
       write(read().filter((e) => !ids.has(idOf(e))));
     }
 
-    // Once the page is going away, the browser still delivers keepalive requests but this
-    // page sees them fail. Re-queuing them then would send them twice from the next page.
-    let unloading = false;
-    win.addEventListener('pagehide', () => (unloading = true), true);
-    win.addEventListener('pageshow', () => (unloading = false), true);
-
-    function release(ids, batch) {
-      // Put events back for a retry: unlease them, or re-add them if they were handed off.
-      if (unloading) return;
-      const list = read();
-      const present = new Set(list.map(idOf));
-      list.forEach((e) => ids.has(idOf(e)) && delete e._lease);
-      batch.forEach((e) => present.has(idOf(e)) || list.push(e));
-      write(list);
+    /** When the next event is due: unsent ones now, in-flight ones when their lease ends. */
+    function scheduleNext() {
+      const t = Date.now();
+      let wait = -1;
+      read().forEach((e) => {
+        const w = e._lease ? Math.max(0, e._lease + LEASE_MS - t) : 0;
+        wait = wait < 0 ? w : Math.min(wait, w);
+      });
+      if (wait >= 0) schedule(wait + 25);
     }
 
     /**
-     * Events live in localStorage until delivered, so a click that navigates away is
-     * not lost and is retried from the next page. A normal send leases its events, so
-     * another tab or the next page won't send them twice. A send while the page is
-     * unloading (keepalive) hands the events to the browser and removes them at once,
-     * because this page will never see the response.
+     * Delivery: events are stored in localStorage and only removed once Flagsmith has
+     * accepted them. A send leases its events, so another tab or the next page doesn't send
+     * them again while it's in flight; a failed send keeps the lease and is retried when the
+     * lease ends. Nothing is sent while a page is closing (browsers drop those requests):
+     * whatever is left goes out as soon as the visitor's next page loads.
      */
-    function flush(keepalive) {
+    function flush() {
       if (sending || disabled) return Promise.resolve();
       const now = Date.now();
       const cutoff = now - MAX_EVENT_AGE_MS;
-      const list = read().filter((e) => e && e.timestamp > cutoff);
+      const stored = read();
+      const list = stored.filter((e) => e && e.timestamp > cutoff);
+      if (list.length !== stored.length) write(list);
       const batch = list.filter((e) => !e._lease || now - e._lease > LEASE_MS).slice(0, BATCH_SIZE);
       if (!batch.length) {
-        write(list);
+        scheduleNext();
         return Promise.resolve();
       }
       const ids = new Set(batch.map(idOf));
-      if (keepalive) write(list.filter((e) => !ids.has(idOf(e))));
-      else write(list.map((e) => (ids.has(idOf(e)) ? Object.assign(e, { _lease: now }) : e)));
+      write(list.map((e) => (ids.has(idOf(e)) ? Object.assign(e, { _lease: now }) : e)));
       const payload = batch.map((e) => {
         const copy = Object.assign({}, e);
         delete copy._lease;
@@ -519,7 +547,6 @@
       return win
         .fetch(cfg.eventsUrl, {
           method: 'POST',
-          keepalive: !!keepalive,
           headers: { 'Content-Type': 'application/json', 'X-Environment-Key': cfg.environmentKey },
           body: JSON.stringify({ events: payload }),
         })
@@ -531,39 +558,54 @@
               else log('sent', payload.length, 'event(s)');
             } else if (res.status === 401 || res.status === 403 || res.status === 404) {
               disabled = true;
-              release(ids, payload);
               console.warn(
                 '[fs-web-experiments] Flagsmith is not accepting events (' +
                   res.status +
                   '). Enable a warehouse for this environment (Environment settings > Warehouse).'
               );
-            } else {
-              release(ids, payload);
-              schedule(5000);
             }
+            // Anything else (5xx, 429): the lease stays and the events are retried later.
           },
           () => {
-            // A keepalive send that "fails" here was usually cut off by navigation,
-            // and the browser delivers it anyway: don't retry it.
-            if (!keepalive) release(ids, payload);
-            schedule(5000);
+            /* network error or page navigating away: retried when the lease ends */
           }
         )
         .finally(() => {
           sending = false;
-          if (read().some((e) => !e._lease)) schedule(1000);
+          scheduleNext();
         });
     }
 
-    function add(event, urgent) {
+    /** later: the visitor is about to leave for another page of this site, which sends it. */
+    function add(event, later) {
       const list = read();
       list.push(event);
       write(list);
-      if (urgent) flush(true);
-      else schedule(1000);
+      if (!later) schedule(20); // send right away (a short wait batches events from one moment)
     }
 
-    return { add, flush, size: () => read().length };
+    /** Stop sending from this page (it's about to be replaced); the next page sends instead. */
+    function pause() {
+      disabled = true;
+      if (timer) clearTimeout(timer);
+    }
+
+    return { add, flush, pause, size: () => read().length };
+  }
+
+  /** True when a click on this element will load another page of the same site. */
+  function leavesForSameSite(target, event, loc) {
+    const link = target.closest && target.closest('a[href]');
+    if (!link || event.defaultPrevented || event.button > 0) return false;
+    if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return false;
+    if (link.target && link.target !== '_self') return false;
+    if (link.hasAttribute('download')) return false;
+    try {
+      const url = new URL(link.href, loc.href);
+      return url.origin === loc.origin && !(url.pathname === loc.pathname && url.search === loc.search && url.hash);
+    } catch (e) {
+      return false;
+    }
   }
 
   function boot(script) {
@@ -613,12 +655,9 @@
       variants: {},
       ready: new Promise((resolve) => (resolveReady = resolve)),
       track(event, opts) {
-        const name = String(event || '');
-        if (!name || name.startsWith('$')) return warn('track(): invalid event name "' + name + '"');
-        const o = opts || {};
-        outbox.add(buildEvent(name, identity, { value: o.value, metadata: o.metadata, page: loc.pathname }), !!o.urgent);
+        record(event, opts, false);
       },
-      flush: () => outbox.flush(false),
+      flush: () => outbox.flush(),
       /** Apply a variation's JSON to this page without recording anything (used by the editor). */
       preview(value) {
         const parsed = parseVariant(value);
@@ -627,12 +666,20 @@
       },
       /** Forget this browser's anonymous id, traits and exposures. */
       reset() {
-        [KEYS.id, KEYS.traits, KEYS.exposed, KEYS.outbox].forEach((k) => local.remove(k));
+        [KEYS.id, KEYS.traits, KEYS.exposed, KEYS.outbox, KEYS.cache].forEach((k) => local.remove(k));
         session.remove(KEYS.qaIdentity);
         writeCookie(doc, KEYS.id, '');
       },
     };
     window.fswe = api;
+
+    /** later: the visitor is leaving for another page of this site, which will send it. */
+    function record(event, opts, later) {
+      const name = String(event || '');
+      if (!name || name.startsWith('$')) return warn('track(): invalid event name "' + name + '"');
+      const o = opts || {};
+      outbox.add(buildEvent(name, identity, { value: o.value, metadata: o.metadata, page: loc.pathname }), later);
+    }
 
     if (editing) {
       log('editor mode: experiments are paused on this tab');
@@ -651,8 +698,9 @@
       return api;
     }
 
-    const showPage = cfg.antiFlicker ? hidePage(doc, cfg.timeout) : () => {};
     let redirecting = false;
+    const timing = (api.timing = { fromCache: false, hiddenMs: 0, flagsMs: null, readyMs: null });
+    const now = () => (window.performance && performance.now ? Math.round(performance.now()) : Date.now());
 
     // Experiments whose exposure waits for an element to appear (variation "trigger").
     const pendingTriggers = new Map();
@@ -698,47 +746,104 @@
       log('exposure', flag.name, flag.variant);
     }
 
-    /** Work out what applies to the current URL. Returns a redirect URL or null. */
-    function evaluatePage() {
+    function setFlags(flags) {
+      state.flags = readFlags(flags, cfg);
+      state.goals = readGoals(flags, cfg);
+      api.variants = {};
+      state.flags.forEach((f) => {
+        api.variants[f.name] = { variant: f.variant, inExperiment: f.inExperiment, experimentId: f.experimentId };
+      });
+    }
+
+    /**
+     * Work out what applies to the current URL: sets state.active and returns
+     * { redirect, flag } for a split-URL variation, or {} to stay. Exposures are only
+     * recorded when `record` is true (i.e. from Flagsmith's fresh answer, not the cache).
+     */
+    function evaluatePage(record) {
       state.path = loc.pathname;
       pendingTriggers.clear();
       const active = [];
-      let redirect = null;
+      let result = {};
       state.flags.forEach((flag) => {
         const c = flag.config;
         if (!c) return;
         if (c.error) return warn(flag.name + ': ' + c.error);
         if (!matchesPage(c.pages, loc)) return;
-        if (flag.inExperiment && flag.variant != null) {
+        if (record && flag.inExperiment && flag.variant != null) {
           if (c.trigger && !c.redirect) pendingTriggers.set(flag.name, { flag, selector: c.trigger });
           else expose(flag);
         }
-        if (c.redirect && !redirect) {
-          redirect = redirectTarget(c.redirect, loc);
-          if (redirect) return;
+        if (c.redirect && !result.redirect) {
+          const target = redirectTarget(c.redirect, loc);
+          if (target) {
+            result = { redirect: target, flag };
+            return;
+          }
         }
         if (c.changes.length || c.css) active.push({ flag: flag.name, changes: c.changes, css: c.css });
       });
       state.active = active;
+      return result;
+    }
+
+    // Page goals fire once per page view, after the flags are known.
+    let goalsFiredFor = null;
+    function firePageGoals() {
+      if (goalsFiredFor === loc.pathname) return;
+      goalsFiredFor = loc.pathname;
       state.goals.forEach((goal) => {
         if (goal.page && !goal.click && matchesPage(goal.page, loc)) api.track(goal.event, { value: goal.value });
       });
-      return redirect;
     }
 
+    // Split-URL redirect: leave at once. The exposure stays queued and the page we land on
+    // (which runs this script too) sends it, so the visitor never waits for the network.
     function go(url) {
       redirecting = true;
       log('split-URL redirect to', url);
-      const timeout = new Promise((resolve) => setTimeout(resolve, 800));
-      Promise.race([outbox.flush(true), timeout]).then(() => loc.replace(url));
+      outbox.pause();
+      loc.replace(url);
     }
 
     function onNavigate() {
       if (loc.pathname === state.path || redirecting) return;
-      const redirect = evaluatePage();
-      if (redirect) go(redirect);
+      const result = evaluatePage(true);
+      firePageGoals();
+      if (result.redirect) go(result.redirect);
       else applyNow();
     }
+
+    // Returning visitors: apply the last known flags at once, so the page is never hidden.
+    // Fresh flags are still fetched below; only they record exposures.
+    const cacheKey = cfg.environmentKey + '|' + identity;
+    const cached = cfg.cache ? readCache(local.get(KEYS.cache), cacheKey, Date.now(), cfg.cacheMaxAge) : null;
+    let cachedSignature = null;
+    if (cached) {
+      setFlags(cached.flags);
+      const result = evaluatePage(false);
+      if (result.redirect) {
+        // Split-URL test from cache: leave right away instead of waiting for the network.
+        if (result.flag.inExperiment && result.flag.variant != null) expose(result.flag);
+        timing.fromCache = true;
+        go(result.redirect);
+        resolveReady(api.variants);
+        return api;
+      }
+      timing.fromCache = true;
+      cachedSignature = JSON.stringify(state.active);
+      applyNow();
+      log('applied cached flags', api.variants);
+    }
+
+    const hiddenAt = now();
+    const hide = cfg.antiFlicker && !cached ? hidePage(doc, cfg.timeout) : null;
+    const showPage = () => {
+      if (!hide) return;
+      hide();
+      timing.hiddenMs = now() - hiddenAt;
+      if (window.performance && performance.mark) performance.mark('fswe:shown');
+    };
 
     // Traits for segment targeting (personalization) – only sent when they change.
     const traits = Object.assign(
@@ -777,22 +882,38 @@
           const saved = Object.assign({}, sentForIdentity, traitsToSend);
           local.set(KEYS.traits, JSON.stringify({ identity, traits: saved }));
         }
+        timing.flagsMs = now();
         const flags = (body && body.flags) || [];
-        state.flags = readFlags(flags, cfg);
-        state.goals = readGoals(flags, cfg);
-        state.flags.forEach((f) => {
-          api.variants[f.name] = { variant: f.variant, inExperiment: f.inExperiment, experimentId: f.experimentId };
-        });
+        if (cfg.cache) {
+          local.set(KEYS.cache, JSON.stringify({ key: cacheKey, at: Date.now(), flags: compactFlags(flags, cfg) }));
+        }
+        setFlags(flags);
         log('identity', identity, 'variants', api.variants);
-        const redirect = evaluatePage();
-        if (redirect) return go(redirect);
+        const result = evaluatePage(true);
+        firePageGoals();
+        if (result.redirect) return go(result.redirect);
+        // The cache was out of date and already changed this page: reload once so the
+        // visitor only ever sees one variation.
+        if (cachedSignature !== null && cachedSignature !== '[]' && JSON.stringify(state.active) !== cachedSignature) {
+          if (session.get(KEYS.reloaded) !== loc.pathname) {
+            session.set(KEYS.reloaded, loc.pathname);
+            redirecting = true;
+            outbox.pause();
+            return loc.reload();
+          }
+        }
+        session.remove(KEYS.reloaded);
         applyNow(); // whatever is already parsed
         return whenDomReady(doc).then(applyNow);
       })
-      .catch((err) => warn(err && err.message ? err.message : String(err)))
+      .catch((err) => {
+        warn(err && err.message ? err.message : String(err));
+        firePageGoals(); // goals still count when Flagsmith is unreachable
+      })
       .then(() => {
         if (abortTimer) clearTimeout(abortTimer);
         if (!redirecting) showPage();
+        timing.readyMs = now();
         resolveReady(api.variants);
       });
 
@@ -802,21 +923,28 @@
       (e) => {
         const target = e.target && e.target.nodeType === 1 ? e.target : e.target && e.target.parentElement;
         if (!target || !target.closest) return;
+        // A link to another page of this site: that page sends the event as it loads, so a
+        // request is never cut off mid-flight. If the page is still here 1.5 s later (a
+        // single-page app handled the link), it sends the event itself.
+        const later = leavesForSameSite(target, e, loc);
+        let tracked = false;
         const tagged = target.closest('[data-fs-goal]');
         if (tagged) {
-          api.track(tagged.getAttribute('data-fs-goal'), {
-            value: tagged.getAttribute('data-fs-goal-value'),
-            urgent: true,
-          });
+          record(tagged.getAttribute('data-fs-goal'), { value: tagged.getAttribute('data-fs-goal-value') }, later);
+          tracked = true;
         }
         state.goals.forEach((goal) => {
           if (!goal.click || (goal.page && !matchesPage(goal.page, loc))) return;
           try {
-            if (target.closest(goal.click)) api.track(goal.event, { value: goal.value, urgent: true });
+            if (target.closest(goal.click)) {
+              record(goal.event, { value: goal.value }, later);
+              tracked = true;
+            }
           } catch (err) {
             warn('goal "' + goal.event + '": invalid selector "' + goal.click + '"');
           }
         });
+        if (tracked && later) setTimeout(() => outbox.flush(), 1500);
       },
       true
     );
@@ -833,12 +961,12 @@
     });
     window.addEventListener('popstate', onNavigate);
 
-    // Deliver queued events when the visitor leaves; anything left is retried on the next page.
-    window.addEventListener('pagehide', () => outbox.flush(true));
+    // Tab hidden (still open): send what's queued. Events left when the visitor leaves the
+    // site go out on their next visit, as they stay in localStorage.
     doc.addEventListener('visibilitychange', () => {
-      if (doc.visibilityState === 'hidden') outbox.flush(true);
+      if (doc.visibilityState === 'hidden') outbox.flush();
     });
-    if (outbox.size()) outbox.flush(false);
+    if (outbox.size()) outbox.flush(); // events handed over by the previous page
 
     return api;
   }
@@ -856,6 +984,8 @@
     collectTraits,
     changedTraits,
     redirectTarget,
+    compactFlags,
+    readCache,
     buildEvent,
     buildExposure,
     readConfig,

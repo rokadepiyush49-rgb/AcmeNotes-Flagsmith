@@ -135,6 +135,24 @@ test('changedTraits only returns traits that changed', () => {
   assert.deepEqual(fswe.changedTraits({ device: 'mobile' }, null), { device: 'mobile' });
 });
 
+test('compactFlags keeps only web_* flags and the fields the script reads', () => {
+  const compact = fswe.compactFlags(FLAGS, CFG);
+  assert.deepEqual(compact.map((f) => f.feature.name), ['web_hero_test', 'web_goals', 'web_off']);
+  assert.deepEqual(Object.keys(compact[0]).sort(), ['enabled', 'feature', 'feature_state_value', 'metadata', 'variant']);
+  // A compacted cache still reads back to the same flags and goals.
+  assert.deepEqual(fswe.readFlags(compact, CFG), fswe.readFlags(FLAGS, CFG));
+  assert.deepEqual(fswe.readGoals(compact, CFG), fswe.readGoals(FLAGS, CFG));
+});
+
+test('readCache: same environment and identity, not too old', () => {
+  const raw = JSON.stringify({ key: 'env|anon_1', at: 1_000_000, flags: [] });
+  assert.ok(fswe.readCache(raw, 'env|anon_1', 1_000_000 + 5_000, 60_000));
+  assert.equal(fswe.readCache(raw, 'env|anon_2', 1_000_000 + 5_000, 60_000), null); // other visitor
+  assert.equal(fswe.readCache(raw, 'env|anon_1', 1_000_000 + 90_000, 60_000), null); // expired
+  assert.equal(fswe.readCache('not json', 'env|anon_1', 1_000_000, 60_000), null);
+  assert.equal(fswe.readCache(null, 'env|anon_1', 1_000_000, 60_000), null);
+});
+
 test('readConfig: data attributes win over window.fsweConfig; editor sits next to the script', () => {
   const script = {
     src: 'https://cdn.example.com/fswe/fs-web-experiments.js?v=1',
