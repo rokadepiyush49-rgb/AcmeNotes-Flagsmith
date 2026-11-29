@@ -1,0 +1,63 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Flagsmith Web Experiments</title>
+<style>
+  :root { --bg: #0a0a0f; --ink: #f4f1ea; --muted: #8b8794; --accent: #b8a4ff; --hot: #ff6a3d; }
+  * { box-sizing: border-box; margin: 0; }
+  html, body { height: 100%; background: var(--bg); color: var(--ink); font-family: ui-sans-serif, system-ui, -apple-system, "Helvetica Neue", sans-serif; }
+  body { display: grid; place-items: center; overflow: hidden; }
+  .slide { width: 1100px; animation: in .6s cubic-bezier(.2,.8,.2,1) both; }
+  .kicker { font: 600 18px/1 ui-monospace, Menlo, monospace; letter-spacing: .18em; text-transform: uppercase; color: var(--accent); margin-bottom: 28px; }
+  h1 { font-size: 92px; line-height: .95; letter-spacing: -.045em; font-weight: 800; }
+  h1 em { font-style: normal; color: var(--accent); }
+  p.sub { margin-top: 28px; font-size: 30px; line-height: 1.35; color: var(--muted); max-width: 900px; }
+  ul { list-style: none; padding: 0; margin-top: 8px; display: grid; gap: 18px; }
+  li { font-size: 44px; font-weight: 700; letter-spacing: -.02em; display: flex; gap: 22px; align-items: baseline; animation: in .5s both; }
+  li span { font: 600 20px ui-monospace, Menlo, monospace; color: var(--hot); min-width: 56px; }
+  li:nth-child(2) { animation-delay: .25s } li:nth-child(3) { animation-delay: .5s } li:nth-child(4) { animation-delay: .75s }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-top: 10px; }
+  .stat { border: 1px solid #26232f; border-radius: 18px; padding: 26px 28px; animation: in .5s both; }
+  .stat b { display: block; font-size: 60px; letter-spacing: -.03em; color: var(--ink); }
+  .stat small { font-size: 22px; color: var(--muted); }
+  .stat:nth-child(2) { animation-delay: .2s } .stat:nth-child(3) { animation-delay: .4s } .stat:nth-child(4) { animation-delay: .6s }
+  .url { margin-top: 36px; font: 600 26px ui-monospace, Menlo, monospace; color: var(--accent); }
+  @keyframes in { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
+</style>
+</head>
+<body>
+<main id="root"></main>
+<script>
+  const S = {
+    title: `<div class="kicker">Flagsmith hackathon · Track 03</div>
+      <h1>No-code A/B tests<br>on <em>self-hosted</em><br>Flagsmith.</h1>
+      <p class="sub">Flagsmith Web Experiments: one script tag, a visual editor, and Flagsmith picks the winner.</p>`,
+    problem: `<div class="kicker">The problem</div>
+      <ul><li><span>01</span>Google Optimize shut down in 2023.</li>
+      <li><span>02</span>Paid A/B tools send your visitors' data elsewhere.</li>
+      <li><span>03</span>Flagsmith has the stats, but every variation needs code.</li></ul>`,
+    built: `<div class="kicker">What I built</div>
+      <ul><li><span>01</span>One &lt;script&gt; tag for any website</li>
+      <li><span>02</span>Point-and-click visual editor</li>
+      <li><span>03</span>Split-URL tests, no-code goals, personalization</li>
+      <li><span>04</span>One command: docker compose up && npm run setup</li></ul>`,
+    fit: `<div class="kicker">How Flagsmith fits in</div>
+      <ul><li><span>A</span>Multivariate flags bucket each visitor</li>
+      <li><span>B</span>The script sends exposures + goals to /api/v1/events</li>
+      <li><span>C</span>Flagsmith Experimentation computes the winner</li></ul>`,
+    proof: `<div class="kicker">Proven, not promised</div>
+      <div class="grid">
+        <div class="stat"><b>13 / 13</b><small>end-to-end checks in real Chrome, also in CI</small></div>
+        <div class="stat"><b>270 / 270</b><small>events stored by Flagsmith, none lost</small></div>
+        <div class="stat"><b>6 / 6</b><small>metrics agree with the official Flagsmith SDK</small></div>
+        <div class="stat"><b>0 ms</b><small>flicker for returning visitors · 6.8 KB gzip</small></div>
+      </div>`,
+    end: `<div class="kicker">Open source · MIT</div>
+      <h1>Ship experiments,<br><em>not deploys.</em></h1>
+      <p class="url">github.com/rokadepiyush49-rgb/AcmeNotes-Flagsmith</p>`,
+  };
+  document.getElementById('root').innerHTML = `<section class="slide">${S[new URLSearchParams(location.search).get('s')] || S.title}</section>`;
+</script>
+</body>
+</html>
